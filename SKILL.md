@@ -12,7 +12,7 @@ description: >-
 # claude-shorts
 
 One raw vertical clip in, one upload-ready 1080x1920 Short out. Everything runs on the user's Mac, Windows PC or Linux machine: ffmpeg,
-whisper.cpp and Python (Pillow). No DaVinci, no CapCut, no API keys.
+whisper.cpp and Python (Pillow). No DaVinci, no CapCut, no API keys. If `~/.local/share/asr/cohere-env` exists, `transcribe.py` uses Cohere Transcribe 2 instead (tighter word times, nothing made up over silence; `ASR=whisper` turns it off).
 
 Run it as a short conversation. Each step either shows progress (a transcript, a cut list, a preview) or asks a
 real choice. **Never ask things the clip already answers** (resolution, frame rate, length, orientation) and
