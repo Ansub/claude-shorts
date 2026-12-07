@@ -66,6 +66,10 @@ or drop a `.ttf` in `~/.config/claude-shorts/fonts/`. Your choice is saved in
   one long video instead? Use [long-to-shorts](https://github.com/Ansub/long-to-shorts).
 - Works on macOS, Windows 10/11 x64 (ARM64 needs Windows 11), and Linux (Debian/Ubuntu, Fedora or Arch). Setup may ask for your OS password.
 - Copyrighted music from YouTube can get your Short claimed or muted. Use royalty-free tracks for posting.
+- Optional: tighter word timing with [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
+  (best on Apple silicon or an NVIDIA GPU). Install it once and `transcribe.py` uses it automatically
+  instead of whisper.cpp; `ASR=whisper` switches back:
+  `uv venv --python=3.11 ~/.local/share/asr/cohere-env && uv pip install --python ~/.local/share/asr/cohere-env/bin/python "transformers[torch,audio] @ git+https://github.com/huggingface/transformers@b11ef225d51d27a4638f58061ba2c5a26b0a43d2"`
 - Add names Whisper keeps misspelling to `~/.config/claude-shorts/glossary.txt` (`Correct = wrong, wrong`).
 
 Made by [Ansub](https://www.youtube.com/@ansubkhan). MIT licensed.

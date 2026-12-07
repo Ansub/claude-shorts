@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Verbatim chunk-per-pause transcription of ONE clip with whisper.cpp (fillers and retakes kept).
+"""Verbatim chunk-per-pause transcription of ONE clip (fillers and retakes kept).
+
+Engine: Cohere Transcribe 2 (scripts/cohere_words.py) when its env is installed: one verbatim pass over the
+whole clip, words then split into the pause chunks by time (tighter word times, no made-up words over
+silence). Otherwise, or with ASR=whisper, whisper.cpp large-v3 on each chunk alone, primed for fillers.
 
 Usage: transcribe.py <clip> <workdir> [--model PATH]
 
@@ -11,6 +15,7 @@ i.e. retakes, are never merged), and writes:
 """
 from platform_tools import CACHE, download_model, find_tool
 import json, math, os, re, struct, subprocess, sys, wave
+import cohere_words
 from concurrent.futures import ThreadPoolExecutor
 
 MODELS = [os.path.expanduser(p) for p in (
@@ -89,23 +94,40 @@ def transcribe(model, wav, offset):
     return re.sub(r"\s+", " ", " ".join(w["w"] for w in words)).strip(), words
 
 
+def cohere_chunks(wav, segs):
+    """Words from one Cohere pass over the whole clip, assigned to the pause chunk they fall in."""
+    words = [{"w": x["text"].strip(), "start": round(x["offsets"]["from"] / 1000, 2), "end": round(x["offsets"]["to"] / 1000, 2)}
+             for x in cohere_words.run([wav])[wav]]
+    per = [[] for _ in segs]
+    for w in words:   # chunk holding the word's middle, else the nearest one
+        m = (w["start"] + w["end"]) / 2
+        k = min(range(len(segs)), key=lambda i: 0 if segs[i][0] - PAD <= m <= segs[i][1] + PAD else min(abs(m - segs[i][0]), abs(m - segs[i][1])))
+        per[k].append(w)
+    return [(re.sub(r"\s+", " ", " ".join(w["w"] for w in ws)).strip(), ws) for ws in per]
+
+
 def main():
     clip, work = sys.argv[1], sys.argv[2]
-    model = model_path()
     cdir = os.path.join(work, ".chunks"); os.makedirs(cdir, exist_ok=True)
     wav = os.path.join(work, "audio.wav")
     subprocess.run([find_tool("ffmpeg"), "-y", "-v", "error", "-i", clip, "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
     r, raw, sr, total = rms_series(wav); dur = total / sr
-    segs = split(r, TH, GAP); jobs = []
-    for i, (s, e) in enumerate(segs):
-        s2 = max(0, s - PAD); e2 = min(dur, e + PAD); p = os.path.join(cdir, f"{i:03d}.wav")
-        o = wave.open(p, "wb"); o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
-        o.writeframes(raw[int(s2 * sr) * 2:int(e2 * sr) * 2]); o.close(); jobs.append((p, s2))
-    with ThreadPoolExecutor(workers()) as ex:
-        outs = list(ex.map(lambda j: transcribe(model, *j), jobs))
+    segs = split(r, TH, GAP); outs = None
+    if segs and cohere_words.python_path():
+        try: outs = cohere_chunks(wav, segs)
+        except Exception as e: print(f"Cohere failed ({e}); using whisper", file=sys.stderr)
+    echo = outs is None
+    if outs is None:
+        model = model_path(); jobs = []
+        for i, (s, e) in enumerate(segs):
+            s2 = max(0, s - PAD); e2 = min(dur, e + PAD); p = os.path.join(cdir, f"{i:03d}.wav")
+            o = wave.open(p, "wb"); o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
+            o.writeframes(raw[int(s2 * sr) * 2:int(e2 * sr) * 2]); o.close(); jobs.append((p, s2))
+        with ThreadPoolExecutor(workers()) as ex:
+            outs = list(ex.map(lambda j: transcribe(model, *j), jobs))
     chunks = []
     for (s, e), (text, words) in zip(segs, outs):
-        flag = "prompt-echo?" if text and text.lower().strip(" .") in PROMPT.lower() else None
+        flag = "prompt-echo?" if echo and text and text.lower().strip(" .") in PROMPT.lower() else None
         if not text: flag = "no words (breath/noise?)"
         chunks.append({"start": round(s, 2), "end": round(e, 2), "text": text, "words": words, **({"flag": flag} if flag else {})})
     json.dump({"duration": round(dur, 3), "chunks": chunks}, open(os.path.join(work, "transcript.json"), "w", encoding="utf-8"), indent=1)
