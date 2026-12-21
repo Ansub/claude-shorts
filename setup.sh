@@ -27,7 +27,7 @@ if [ "$OS" = Darwin ] && ! command -v brew >/dev/null; then
 fi
 
 if command -v brew >/dev/null; then
-  for pkg in ffmpeg whisper-cpp yt-dlp cairo python; do
+  for pkg in ffmpeg whisper-cpp cairo python; do
     brew list "$pkg" >/dev/null 2>&1 || brew install "$pkg"
   done
   PYTHON="$(brew --prefix python)/bin/python3"
@@ -73,7 +73,7 @@ if ! command -v whisper-cli >/dev/null; then
 fi
 if [ ! -x "$VENV/bin/python" ]; then "$PYTHON" -m venv "$VENV"; fi
 # Also repairs an existing, partly installed venv; never changes system Python packages.
-"$VENV/bin/python" -m pip install --quiet pillow cairosvg yt-dlp
+"$VENV/bin/python" -m pip install --quiet pillow cairosvg
 "$VENV/bin/python" "$SK/scripts/check_setup.py"
 "$VENV/bin/python" -c 'import sys; sys.path.insert(0, sys.argv[1]); from platform_tools import download_model; download_model()' "$SK/scripts"
 mkdir -p "$HOME/.config/claude-shorts/fonts"

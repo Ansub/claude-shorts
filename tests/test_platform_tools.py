@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import platform_tools as pt
-import get_music
 
 
 class NativeTests(unittest.TestCase):
@@ -63,15 +62,17 @@ class NativeTests(unittest.TestCase):
         with patch.object(pt.sys, 'platform', 'win32'), patch.dict(sys.modules, {'resvg_py': Renderer}):
             self.assertEqual(pt.svg_to_png('C:/Users/Name/logo.svg', 42), {'svg_path': 'C:/Users/Name/logo.svg', 'height': 42})
 
-    def test_music_updates_private_python_and_keeps_arguments_intact(self):
-        with tempfile.TemporaryDirectory(prefix='music space é ') as td:
-            python = Path(td) / 'python.exe'; python.touch()
-            url = 'https://example.com/watch?v=one&list=two'
-            with patch.object(sys, 'argv', ['get_music.py', url, td]), patch.object(get_music, 'venv_python', return_value=python), patch.object(get_music, 'find_tool', return_value=str(Path(td) / 'ffmpeg.exe')), patch.object(get_music.subprocess, 'run') as run:
-                get_music.main()
-            self.assertEqual(run.call_args_list[0].args[0][:4], [str(python), '-m', 'pip', 'install'])
-            self.assertEqual(run.call_args_list[1].args[0][-2:], ['--', url])
-            self.assertIn(str(Path(td).resolve() / '%(title)s.%(ext)s'), run.call_args_list[1].args[0])
+    def test_music_rejects_remote_or_missing_inputs(self):
+        script = Path(pt.__file__).with_name("music_bed.py")
+        with tempfile.TemporaryDirectory() as td:
+            for source in ("https://example.invalid/music.mp3", "//server/share/track.wav",
+                           r"\\server\share\track.wav", "absent.wav", td):
+                with self.subTest(source=source):
+                    result = subprocess.run([sys.executable, str(script), source, td],
+                                            cwd=td, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("local music file", result.stderr)
+                    self.assertFalse((Path(td) / "music.wav").exists())
 
     def test_whisper_failure_does_not_become_empty_transcript(self):
         import transcribe

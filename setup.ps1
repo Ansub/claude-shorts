@@ -36,7 +36,6 @@ function Install-UserPackage {
 if (-not (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) -or -not (Get-Command ffprobe.exe -ErrorAction SilentlyContinue)) {
     Install-UserPackage 'Gyan.FFmpeg'
 }
-if (-not (Get-Command yt-dlp.exe -ErrorAction SilentlyContinue)) { Install-UserPackage 'yt-dlp.yt-dlp' }
 
 # Prefer a known per-user Python over the Windows Store execution alias.
 $Python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
@@ -107,7 +106,7 @@ if (($UserPath -split ';') -notcontains $Bin) {
 }
 Refresh-Path
 if (-not (Test-Path $Py)) { Invoke-Checked $Python @('-m', 'venv', $Venv) }
-Invoke-Checked $Py @('-m', 'pip', 'install', '--quiet', '--only-binary=:all:', 'pillow', 'resvg-py>=0.3,<1', 'yt-dlp')
+Invoke-Checked $Py @('-m', 'pip', 'install', '--quiet', '--only-binary=:all:', 'pillow', 'resvg-py>=0.3,<1')
 Invoke-Checked $Py @((Join-Path $PSScriptRoot 'scripts\check_setup.py'))
 Invoke-Checked $Py @('-c', 'import sys; sys.path.insert(0, sys.argv[1]); from platform_tools import download_model; download_model()', (Join-Path $PSScriptRoot 'scripts'))
 New-Item -ItemType Directory -Force -Path (Join-Path $HOME '.config\claude-shorts\fonts') | Out-Null

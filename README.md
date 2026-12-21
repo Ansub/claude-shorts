@@ -1,16 +1,37 @@
-# claude-shorts
+# Claude Shorts — YouTube Shorts Editor for Claude Code
 
-A free Claude Code skill that edits your Shorts. Give it a raw vertical clip from your phone and it gives
-back a finished Short:
+Recorded the opening line five times? Give Claude Code the whole clip. Claude Shorts keeps the last complete take, trims long pauses and adds word-by-word captions. You review the cuts and captions before it exports a 1080×1920 MP4.
 
-- **Cuts** dead air, false starts, retakes and filler, at silent points only
-- **Captions** word by word above your head, with spelling and grammar fixed and brand logos
-- **Overlays** your screenshots or images, timed to the word
-- **Music** from a file or a YouTube link, ducked under your voice
-- **Loudness** normalised to -14 LUFS for YouTube, Instagram and TikTok
-- **Thumbnail and title** drafted from what you actually say
+I built this free, open-source skill for my own talking-head videos. [See how I edited a 95-second recording down to 53 seconds](https://ansubkhan.com/blogs/claude-shorts).
 
-No editing app. It runs on macOS, Windows and Linux with ffmpeg, whisper.cpp and Python. No API keys, nothing uploaded.
+## Install from the terminal
+
+With Node.js installed, run this in your project.
+
+```sh
+npx skills add Ansub/claude-shorts -a claude-code
+```
+
+Start a new Claude Code session in the same project and point it at your clip.
+
+```text
+/claude-shorts edit the newest clip in ~/Downloads
+```
+
+The first run installs the editing tools and downloads a Whisper model of about 3 GB. Already installed? Run `npx skills update claude-shorts` if you used the Skills CLI.
+
+[Prefer to install from inside Claude Code?](#install-with-one-prompt)
+
+## What you can edit
+
+Start with one vertical video from your phone or camera. You can use the finished clip on YouTube Shorts, Instagram Reels and TikTok.
+
+- **Cut retakes and filler words.** Review the transcript and approve the cut list before rendering.
+- **Add captions.** Check spelling, timing and placement on a preview sheet.
+- **Add screenshots and music.** Time an image to a spoken word and mix a local audio file under your voice, or keep voice only.
+- **Export the Short.** Keep the original frame rate, target -14 LUFS and choose a thumbnail from your footage.
+
+Your original recording stays untouched. FFmpeg, whisper.cpp and Python process the media locally on macOS, Windows and Linux. Claude Code access is separate. The editing tools need no additional API key.
 
 ## Install with one prompt
 
@@ -65,7 +86,7 @@ or drop a `.ttf` in `~/.config/claude-shorts/fonts/`. Your choice is saved in
 - Made for vertical talking-head clips (1080x1920 output, your clip's own frame rate). Want ~10 Shorts cut from
   one long video instead? Use [long-to-shorts](https://github.com/Ansub/long-to-shorts).
 - Works on macOS, Windows 10/11 x64 (ARM64 needs Windows 11), and Linux (Debian/Ubuntu, Fedora or Arch). Setup may ask for your OS password.
-- Copyrighted music from YouTube can get your Short claimed or muted. Use royalty-free tracks for posting.
+- For background music, use a local audio file you have permission to publish. Web links are not accepted.
 - Add names Whisper keeps misspelling to `~/.config/claude-shorts/glossary.txt` (`Correct = wrong, wrong`).
 
-Made by [Ansub](https://www.youtube.com/@ansubkhan). MIT licensed.
+Made by [Ansub Khan](https://www.youtube.com/@ansubkhan). [MIT licensed](LICENSE).
